@@ -1,6 +1,9 @@
 import { Controller, Post, Get, Body, Param } from '@nestjs/common';
 import { FiliereService } from './filiere.service';
-
+import { Public } from 'src/auth/public.decorator';
+import { UseInterceptors, UploadedFile } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { Roles } from 'src/auth/roles.decorator';
 @Controller('filiere')
 export class FiliereController {
 
@@ -13,16 +16,19 @@ export class FiliereController {
   }
 
   // جلب كل الشعب
-  @Get()
-  findAll() {
-    return this.filiereService.findAll();
-  }
+@Public()
+@Get()
+findAll() {
+  return this.filiereService.findAll();
+}
 
   // جلب شعبة واحدة
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.filiereService.findOne(+id);
-  }
+
+@Public()
+@Get(':id')
+findOne(@Param('id') id: string) {
+  return this.filiereService.findOne(+id);
+}
 
   // إضافة معلومات الباك لشعبة
   @Post(':id/bac')
@@ -32,5 +38,14 @@ export class FiliereController {
   ) {
     return this.filiereService.addBacInfo(+id, body);
   }
-
+  @Post('upload-guide')
+async uploadGuide(@Body() data: any[]) {
+  return this.filiereService.importGuide(data)
+}
+@Roles('ADMIN')
+@Post('upload-pdf')
+@UseInterceptors(FileInterceptor('file'))
+async uploadPdf(@UploadedFile() file: Express.Multer.File) {
+  return this.filiereService.processPdf(file)
+}
 }

@@ -157,48 +157,49 @@ async getByUser(userId:number){
         return 0
     }
   }
+ update(userId:number, data:any){
+  return this.prisma.student.update({
+    where:{ userId: userId }, // 🔥 هذا أهم سطر
+    data
+  })
+}
 
   //////////////////////////////
   // حساب T
   //////////////////////////////
-  calculateT(student: any, formula: string) {
+calculateT(student: any, formula: string) {
 
-    const FG = Number(student.FG) || 0
+  if (!formula) return 0
 
-    if (!formula || formula === "FG") {
-      return FG
+  let expr = formula.toUpperCase()
+
+  // 🔥 replace variables
+  expr = expr.replace(/FG/g, student.FG || 0)
+  expr = expr.replace(/ANG/g, student.english || 0)
+  expr = expr.replace(/AR/g, student.arabic || 0)
+  expr = expr.replace(/M/g, student.math || 0)
+  expr = expr.replace(/F/g, student.french || 0)
+  expr = expr.replace(/ESP/g, student.spanish || 0)
+  expr = expr.replace(/IT/g, student.italian || 0)
+  expr = expr.replace(/ALL/g, student.german || 0)
+
+  try {
+
+    // 🔥 مهم: let مش const
+    let result = eval(expr)
+
+    // 🎯 bonus 7%
+    if (student.sameGov) {
+      result = result * 1.07
     }
 
-    const cleanFormula = formula.replace(/\s/g, "").toUpperCase()
+    return Number(result.toFixed(2))
 
-    if (!cleanFormula.includes("+")) {
-      return FG
-    }
-
-    const parts = cleanFormula.split("+")
-    const subjectCode = parts[1]
-
-    const subjectMap: Record<string, number> = {
-      M: student.math || 0,
-      SVT: student.svt || 0,
-      PH: student.philosophy || 0,
-      ECO: student.economy || 0,
-      AR: student.arabic || 0,
-      ANG: student.english || 0,
-      F: student.french || 0,
-      ESP: student.spanish || 0,
-      HG: student.historyGeo || 0,
-      GEST: student.gestion || 0,
-      TECH: student.tech || 0,
-      ALGO: student.algo || 0,
-      IT: student.italian || 0
-    }
-
-    const subjectValue = subjectMap[subjectCode] || 0
-
-    return FG + subjectValue
+  } catch (err) {
+    console.log("Formula error:", expr)
+    return 0
   }
-
+}
   //////////////////////////////
   // حساب chance
   //////////////////////////////

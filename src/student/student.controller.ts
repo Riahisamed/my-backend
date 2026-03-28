@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query } from '@nestjs/common'
+import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common'
 import { StudentService } from './student.service'
 import { AuthGuard } from '@nestjs/passport'
 import { Public } from '../auth/public.decorator';
@@ -31,7 +31,7 @@ return this.studentService.findAll()
 @UseGuards(AuthGuard('jwt'))
 @Post()
 create(@Body() body:any, @Req() req){
-  return this.studentService.create(body, req.user.id)
+  return this.studentService.create(body, req.user.userId)
 }
 
 /////////////////////////////
@@ -85,6 +85,11 @@ bacAverage
 return { FG:Number(FG.toFixed(2)) }
 
 }
+
+@UseGuards(AuthGuard('jwt'))
+@Put("update")
+update(@Req() req, @Body() body:any){
+return this.studentService.update(req.user.userId, body)}
 /////////////////////////////
 // Orientation (محمي)
 /////////////////////////////
@@ -99,15 +104,29 @@ async orientation() {
 
   return filieres
 }
+
 @Public()
+@UseGuards(AuthGuard('jwt'))
 @Get("me")
-getMyStudent(){
-  return this.studentService.findOne(1) // 🔥 ناخذ أول student
+getMyStudent(@Req() req){
+  return this.studentService.getByUser(req.user.userId)
 }
+
 @UseGuards(AuthGuard('jwt'))
 @Get(':id')
 findOne(@Param('id') id: string) {
   return this.studentService.findOne(+id)
+}
+@Public()
+@Post("calculate-t")
+calculateT(@Body() body:any){
+
+  const T = this.studentService.calculateT(
+    body.student,
+    body.formula
+  )
+
+  return { T }
 }
 
 
